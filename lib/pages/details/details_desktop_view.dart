@@ -276,8 +276,8 @@ class _DetailsDesktopPageState extends State<DetailsDesktopPage> with TickerProv
               fontSize: 13.0,
             ),
             colors: [
-              Theme.of(context).colorScheme.tertiary,
-              Theme.of(context).colorScheme.tertiary,
+              Theme.of(context).colorScheme.surface,
+              Theme.of(context).colorScheme.surface,
             ],
             tabs: [
               Text(
@@ -325,7 +325,7 @@ class _DetailsDesktopPageState extends State<DetailsDesktopPage> with TickerProv
     return SingleChildScrollView(
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.tertiary,
+          color: Theme.of(context).colorScheme.surface,
         ),
         padding: const EdgeInsets.all(16.0),
         child: Column(

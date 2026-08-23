@@ -5,161 +5,180 @@ import 'package:light_novel_reader_client/components/default_placeholder_image.d
 import 'package:light_novel_reader_client/components/genre_chip.dart';
 import 'package:light_novel_reader_client/components/segmented_badge_row.dart';
 import 'package:light_novel_reader_client/globals.dart';
+import 'package:light_novel_reader_client/themes/app_theme.dart';
+import 'package:light_novel_reader_client/utils/design_tokens.dart';
+import 'package:light_novel_reader_client/utils/spacing.dart';
+import 'package:light_novel_reader_client/utils/text_styles.dart';
 
 class NovelCard extends StatelessWidget {
-  const NovelCard(
-      {super.key,
-      required this.novelCardData,
-      this.novelCardChapterData,
-      this.onTap,
-      this.maxWidth = 200,
-      this.maxHeight = 410, // Default max height
-      this.imageHeight = 230, // Default image heigh
-      t});
+  const NovelCard({
+    super.key,
+    required this.novelCardData,
+    this.novelCardChapterData,
+    this.onTap,
+    this.maxWidth = 200,
+    this.maxHeight = 410,
+    this.imageHeight = 230,
+  });
 
   final NovelCardData novelCardData;
   final NovelCardChapterData? novelCardChapterData;
   final VoidCallback? onTap;
   final double maxWidth;
-  final double maxHeight; // Default max height
-  final double imageHeight; // Default image height
+  final double maxHeight;
+  final double imageHeight;
 
   @override
   Widget build(BuildContext context) {
-    final Widget placeHolderImage = DefaultPlaceholderImage(
+    final isDark = AppTheme.isDarkMode(context);
+    final placeholderImage = DefaultPlaceholderImage(
       maxWidth: maxWidth,
       imageHeight: imageHeight,
     );
 
-    bool showReadCount = novelCardData.readCount != null && novelCardData.readCount! > 0;
-
-    bool readCountMatchesChapterCount = novelCardData.chapterCount != null &&
+    final showReadCount = novelCardData.readCount != null && novelCardData.readCount! > 0;
+    final readCountMatchesChapterCount = novelCardData.chapterCount != null &&
         novelCardData.readCount != null &&
         novelCardData.readCount! >= novelCardData.chapterCount!;
+    final showChapterCount = novelCardData.chapterCount != null && !readCountMatchesChapterCount;
 
-    bool showChapterCount = novelCardData.chapterCount != null && !readCountMatchesChapterCount;
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight), // Set your max width here
-      child: Card(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        elevation: 8,
-        child: InkWell(
-          onTap: onTap,
+      constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: DesignTokens.radiusLarge,
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(4.0),
+            borderRadius: DesignTokens.radiusLarge,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Stack(
-                  alignment: Alignment.topLeft,
                   children: [
-                    (novelCardData.cover.isNotEmpty)
-                        ? AspectRatio(
-                            aspectRatio: maxWidth / imageHeight,
-                            child: Image.network(
-                              '${client.baseUrl}/proxy/imageProxy?imageUrl=${novelCardData.cover}&cacheImage=${novelCardData.cacheImage}',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => placeHolderImage,
-                            ),
-                          )
-                        : placeHolderImage,
-                    if (showReadCount || showChapterCount) ...[
+                    _buildCoverImage(isDark, placeholderImage),
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.3),
+                            ],
+                            stops: const [0.7, 1.0],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (showReadCount || showChapterCount)
                       Positioned(
-                        top: 4,
-                        left: 4,
+                        top: Spacing.sm,
+                        left: Spacing.sm,
                         child: SegmentedBadgeRow(
                           items: [
                             if (showReadCount)
                               BadgeData(
                                 label: '${novelCardData.readCount}',
                                 toolTip: 'Read',
-                                backgroundColor: Theme.of(context).colorScheme.tertiary.withBlue(100).withGreen(200).withRed(200),
-                                textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Theme.of(context).colorScheme.onTertiary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                backgroundColor:
+                                    isDark ? const Color(0xFF4CAF50).withValues(alpha: 0.9) : const Color(0xFF66BB6A),
+                                textStyle: TextStyles.labelSmall(context).copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             if (showChapterCount)
                               BadgeData(
                                 label: '${novelCardData.chapterCount}',
                                 toolTip: 'Chapters',
-                                backgroundColor: Theme.of(context).colorScheme.primary,
-                                textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: themeMode.value == ThemeMode.dark
-                                          ? Theme.of(context).colorScheme.onSurface.withAlpha(230)
-                                          : Theme.of(context).colorScheme.onPrimary.withAlpha(230),
-                                      fontWeight: FontWeight.w400,
-                                    ),
+                                backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.9),
+                                textStyle: TextStyles.labelSmall(context).copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                           ],
                         ),
                       ),
-                    ],
                   ],
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(8.0),
+                  padding: const EdgeInsets.all(Spacing.sm),
                   child: Tooltip(
                     message: novelCardData.title,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(
-                          height: (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14) * (3), // 2 lines + spacing
+                          height: (TextStyles.bodyMedium(context).fontSize ?? 14) * 2.2,
                           child: AutoSizeText(
                             novelCardData.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            minFontSize: 12,
-                            maxFontSize: 16,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurface.withAlpha(230),
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            minFontSize: 11,
+                            maxFontSize: 14,
+                            style: TextStyles.bodyMedium(context).copyWith(
+                              fontWeight: FontWeight.w600,
+                              height: 1.3,
+                            ),
                           ),
                         ),
                         if (novelCardChapterData != null) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: Spacing.xs),
                           AutoSizeText(
-                            'Chapter: ${novelCardChapterData!.index}',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSecondary,
-                                ),
-                          ),
-                          if (novelCardChapterData!.date != null) const SizedBox(height: 4),
-                          if (novelCardChapterData!.date != null)
-                            AutoSizeText(
-                              maxLines: 2,
-                              minFontSize: 10,
-                              maxFontSize: 16,
-                              overflow: TextOverflow.ellipsis,
-                              DateFormat('dd/MM/yyyy HH:mm:ss').format(novelCardChapterData!.date!),
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSecondary,
-                                  ),
+                            'Chapter ${novelCardChapterData!.index}',
+                            style: TextStyles.bodySmall(context).copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
+                          ),
+                          if (novelCardChapterData!.date != null) ...[
+                            const SizedBox(height: Spacing.xs),
+                            AutoSizeText(
+                              DateFormat('MMM d, y').format(novelCardChapterData!.date!),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              minFontSize: 9,
+                              maxFontSize: 11,
+                              style: TextStyles.bodySmall(context).copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ],
                         if (novelCardData.genres.isNotEmpty) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: Spacing.xs),
                           Wrap(
-                            spacing: 4,
-                            runSpacing: 2,
+                            spacing: Spacing.xxs,
+                            runSpacing: Spacing.xxs,
                             children: novelCardData.genres.take(2).map((genre) {
                               return GenreChip(
                                 genre: genre,
-                                textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      fontWeight: FontWeight.w400,
-                                      color: themeMode.value == ThemeMode.dark
-                                          ? Theme.of(context).colorScheme.onSurface.withAlpha(230)
-                                          : Theme.of(context).colorScheme.onPrimary.withAlpha(230),
-                                    ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(4),
+                                textStyle: TextStyles.labelSmall(context).copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark
+                                      ? Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
+                                      : Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
-                                padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
-                                // margin: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.3),
+                                  borderRadius: BorderRadius.circular(DesignTokens.radiusXs),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: Spacing.xs,
+                                  vertical: 2,
+                                ),
                               );
                             }).toList(),
                           ),
@@ -172,6 +191,34 @@ class NovelCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCoverImage(bool isDark, Widget placeholderImage) {
+    if (novelCardData.cover.isEmpty) return placeholderImage;
+
+    return AspectRatio(
+      aspectRatio: maxWidth / imageHeight,
+      child: Image.network(
+        '${client.baseUrl}/proxy/imageProxy?imageUrl=${novelCardData.cover}&cacheImage=${novelCardData.cacheImage}',
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            child: Center(
+              child: CircularProgressIndicator(
+                value: loadingProgress.expectedTotalBytes != null
+                    ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                    : null,
+                strokeWidth: 2,
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
+              ),
+            ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) => placeholderImage,
       ),
     );
   }

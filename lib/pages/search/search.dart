@@ -91,8 +91,8 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
             fontSize: 13.0,
           ),
           colors: [
-            Theme.of(context).colorScheme.tertiary,
-            Theme.of(context).colorScheme.tertiary,
+            Theme.of(context).colorScheme.surface,
+            Theme.of(context).colorScheme.surface,
           ],
           tabs: [
             Text(

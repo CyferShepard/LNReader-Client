@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:drawer_navigator/drawer_navigator.dart';
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:light_novel_reader_client/globals.dart';
@@ -17,6 +16,7 @@ import 'package:light_novel_reader_client/pages/settings/settings.dart';
 import 'package:light_novel_reader_client/pages/sources.dart';
 import 'package:light_novel_reader_client/pages/update_notification.dart';
 import 'package:light_novel_reader_client/pages/updates.dart';
+import 'package:light_novel_reader_client/themes/app_theme.dart';
 
 updateChecker() {
   try {
@@ -103,29 +103,8 @@ class MyApp extends StatelessWidget {
       }
       return MaterialApp(
         title: 'Light Novel Reader',
-        theme: FlexThemeData.light(
-          // scheme: scheme,
-          colorScheme: const ColorScheme.light(
-              primary: Color(0xFF375778),
-              secondary: Color.fromARGB(255, 139, 139, 139),
-              tertiary: Color.fromARGB(230, 204, 204, 202),
-              surface: Color(0xFFEEEEEE),
-              onSurfaceVariant: Color(0xFF4F4F4F)),
-          appBarElevation: 0,
-          appBarBackground: Color(0xFFEEEEEE),
-        ),
-        darkTheme: FlexThemeData.dark(
-          // scheme: ,
-          colorScheme: const ColorScheme.dark(
-            primary: Color(0xFFC90F4D),
-            secondary: Color(0xFFEBD4CB),
-            tertiary: Color.fromARGB(255, 46, 46, 46),
-            surface: Color(0xFF1E1E1E),
-            onSurfaceVariant: Color(0xFFA8A8A8),
-          ),
-          appBarElevation: 0,
-          appBarBackground: Color(0xFF1E1E1E),
-        ),
+        theme: AppTheme.getLightTheme(),
+        darkTheme: AppTheme.getDarkTheme(),
         themeMode: themeMode.value,
         debugShowCheckedModeBanner: false,
         home: const HomePage(),

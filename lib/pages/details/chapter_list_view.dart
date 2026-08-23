@@ -58,7 +58,7 @@ class _ChapterListViewState extends State<ChapterListView> with AutomaticKeepAli
 
       return Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.tertiary,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Column(
@@ -118,7 +118,7 @@ class _ChapterListViewState extends State<ChapterListView> with AutomaticKeepAli
                         }
                       },
                       child: Container(
-                        color: isSelected ? Theme.of(context).colorScheme.primary : null,
+                        // color: isSelected ? Theme.of(context).colorScheme.primary.withAlpha(100) : null,
                         child: ChapterListItemTile(
                           title: chapter.title,
                           position: position,

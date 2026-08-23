@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:light_novel_reader_client/components/empty_state.dart';
 import 'package:light_novel_reader_client/components/favourites_sort_options.dart';
 import 'package:light_novel_reader_client/components/novel_card.dart';
 import 'package:light_novel_reader_client/components/search_bar.dart';
@@ -7,6 +8,8 @@ import 'package:light_novel_reader_client/extensions/context_extensions.dart';
 import 'package:light_novel_reader_client/globals.dart';
 import 'package:light_novel_reader_client/models/categories.dart';
 import 'package:light_novel_reader_client/pages/details/details_view.dart';
+import 'package:light_novel_reader_client/utils/spacing.dart';
+import 'package:light_novel_reader_client/utils/text_styles.dart';
 import 'package:tab_container/tab_container.dart';
 
 class FavouritesView extends StatelessWidget {
@@ -19,7 +22,10 @@ class FavouritesView extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
         appBar: AppBar(
           scrolledUnderElevation: 0,
-          title: Text('Favourites (${favouritesController.favourites.length})'),
+          title: Text(
+            'Favourites',
+            style: TextStyles.titleLarge(context),
+          ),
           actions: [
             CustomSearchBar(
               initialValue: favouritesController.searchQuery,
@@ -31,16 +37,22 @@ class FavouritesView extends StatelessWidget {
               },
               hintText: 'Search Favourites',
             ),
+            const SizedBox(width: Spacing.xs),
             FavouritesSortButton(),
-            if (context.isTabletOrDesktop)
-              IconButton(
-                icon: const Icon(Icons.refresh),
-                onPressed: () async {
-                  await favouritesController.getFavourites(
-                    getCategories: true,
-                  );
-                },
+            if (context.isTabletOrDesktop) ...[
+              const SizedBox(width: Spacing.xs),
+              Tooltip(
+                message: 'Refresh',
+                child: IconButton(
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () async {
+                    await favouritesController.getFavourites(
+                      getCategories: true,
+                    );
+                  },
+                ),
               ),
+            ],
           ],
         ),
         body: RefreshIndicator(
@@ -50,40 +62,36 @@ class FavouritesView extends StatelessWidget {
           child: Obx(
             () {
               if (favouritesController.isLoading) {
-                return Center(child: context.isTabletOrDesktop ? CircularProgressIndicator() : Container());
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
               }
+
               if (uiController.categories.isEmpty) {
                 uiController.categories = [
                   Categories(name: 'All', username: ''),
                 ];
               }
+
               return TabContainer(
                 tabEdge: TabEdge.top,
                 tabMaxLength: 150,
                 borderRadius: BorderRadius.circular(10),
                 tabBorderRadius: BorderRadius.circular(10),
-                childPadding: const EdgeInsets.only(top: 8),
-                selectedTextStyle: const TextStyle(
-                  fontSize: 15.0,
-                ),
+                childPadding: const EdgeInsets.only(top: Spacing.sm),
+                selectedTextStyle: const TextStyle(fontSize: 15.0),
                 unselectedTextStyle: TextStyle(
-                  color: Theme.of(context).colorScheme.onSecondary,
+                  color: Theme.of(context).colorScheme.surface,
                   fontSize: 13.0,
                 ),
-                colors: uiController.categories
-                    .map(
-                      (c) => Theme.of(context).colorScheme.tertiary,
-                    )
-                    .toList(),
+                colors: uiController.categories.map((c) => Theme.of(context).colorScheme.surface).toList(),
                 tabs: uiController.categories
-                    .map(
-                      (c) => Text(
-                        c.name,
-                        style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                      ),
-                    )
+                    .map((c) => Text(
+                          c.name,
+                          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                        ))
                     .toList(),
                 children: uiController.categories.map((c) => favouritesBody(context, c.name)).toList(),
               );
@@ -108,25 +116,29 @@ class FavouritesView extends StatelessWidget {
           children: [
             SizedBox(
               height: context.height / 1.25,
-              child: const Center(child: Text('No Favourites found.')),
+              child: const EmptyState(
+                icon: Icons.favorite_border_rounded,
+                title: 'No Favourites Yet',
+                description: 'Add novels to your favourites to track them easily.',
+              ),
             ),
           ],
         );
       }
 
       return Padding(
-        padding: const EdgeInsets.only(top: 8.0, left: 8, right: 8),
+        padding: const EdgeInsets.all(Spacing.md),
         child: GridView.builder(
-          itemCount: items.length,
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 200, // Each item's max width
-            mainAxisSpacing: 2,
-            crossAxisSpacing: 2,
-            childAspectRatio: 200 / 320, // width / height
+            maxCrossAxisExtent: 200,
+            mainAxisSpacing: Spacing.md,
+            crossAxisSpacing: Spacing.md,
+            childAspectRatio: 0.625,
           ),
+          itemCount: items.length,
           itemBuilder: (context, index) {
             return NovelCard(
-              maxHeight: 320,
+              maxHeight: 340,
               novelCardData: NovelCardData(
                 title: items[index].title,
                 cover: items[index].cover,

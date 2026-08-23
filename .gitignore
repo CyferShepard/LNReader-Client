@@ -48,3 +48,7 @@ app.*.map.json
 upload-keystore.jks
 upload-keystore.jks.base64
 keystore.jks.base64
+linux/
+plans/
+macos/
+windows/
