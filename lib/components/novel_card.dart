@@ -40,7 +40,8 @@ class NovelCard extends StatelessWidget {
     final readCountMatchesChapterCount = novelCardData.chapterCount != null &&
         novelCardData.readCount != null &&
         novelCardData.readCount! >= novelCardData.chapterCount!;
-    final showChapterCount = novelCardData.chapterCount != null && !readCountMatchesChapterCount;
+    final showChapterCount =
+        novelCardData.chapterCount != null && !readCountMatchesChapterCount && novelCardData.chapterCount! > 0;
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight),

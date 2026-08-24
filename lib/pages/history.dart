@@ -199,14 +199,14 @@ class _HistoryListItem extends StatelessWidget {
             );
           },
           child: Padding(
-            padding: const EdgeInsets.all(Spacing.md),
+            padding: const EdgeInsets.all(Spacing.xs),
             child: Row(
               children: [
                 ClipRRect(
                   borderRadius: DesignTokens.radiusMedium,
                   child: Image.network(
-                    height: 100,
-                    width: 70,
+                    height: 140,
+                    width: 90,
                     '${client.baseUrl}/proxy/imageProxy?imageUrl=${novelCardData.cover}',
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => placeholderImage,
