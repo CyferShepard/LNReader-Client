@@ -9,6 +9,7 @@ import 'package:light_novel_reader_client/models/search.dart';
 import 'package:light_novel_reader_client/models/search_result.dart';
 import 'package:light_novel_reader_client/models/source.dart';
 import 'package:light_novel_reader_client/models/source_search.dart';
+import 'package:light_novel_reader_client/services/offline_store.dart';
 
 class ApiController extends GetxController {
   // Observables
@@ -335,6 +336,7 @@ class ApiController extends GetxController {
     required bool canCacheNovel,
     required bool canCacheChapters,
     Map<String, dynamic>? additionalProps,
+    String? startChapterUrl,
   }) async {
     try {
       if (isLoading) {
@@ -369,7 +371,7 @@ class ApiController extends GetxController {
           url,
           source: source ?? currentSource,
           additionalProps: details!.additionalProps,
-          lastChapterUrl: details!.lastHistory?.url,
+          lastChapterUrl: startChapterUrl ?? details!.lastHistory?.url,
           refresh: refresh,
           canCacheChapters: canCacheChapters,
         );
@@ -444,28 +446,45 @@ class ApiController extends GetxController {
     return null;
   }
 
+  /// Chapters fetched ahead of time (the next chapter is prefetched while you read).
+  final Map<String, Chapter> _prefetched = {};
+
   Future<void> fetchChapter(String url, {String? source, bool addToHistory = true, Map<String, dynamic>? additionalProps}) async {
+    final src = source ?? currentSource;
     try {
       if (chapter != null && chapter!.url == url) {
         return; // Already loaded
       }
-      isChapterLoading = true;
-      _chapter.value = await client.getChapter(url, source ?? currentSource, additionalProps);
-      // ChapterListItem? chapterMeta = chapters?.firstWhereOrNull((chapter) => chapter.url == url);
-      // if (chapterMeta != null && addToHistory) {
-      //   historyController.addToHistory(
-      //     novel: details!,
-      //     chapter: chapterMeta,
-      //     source: source ?? currentSource,
-      //     page: 0,
-      //     position: 0,
-      //   );
-      // }
+      final cached = _prefetched.remove('$src|$url');
+      if (cached != null) {
+        _chapter.value = cached;
+      } else {
+        isChapterLoading = true;
+        final offline = await OfflineStore.instance.load(src, url);
+        if (offline != null) {
+          _chapter.value = offline;
+        } else {
+          _chapter.value = await client.getChapter(url, src, additionalProps);
+        }
+      }
     } catch (e) {
-      print('Error: Failed to fetch chapter: $e');
+      print('Error fetching chapter: $e');
     } finally {
       isChapterLoading = false;
     }
+    _prefetchNext(src);
+  }
+
+  void _prefetchNext(String source) {
+    final next = chapter?.nextPage;
+    if (next == null) return;
+    final key = '$source|${next.url}';
+    if (_prefetched.containsKey(key)) return;
+    if (_prefetched.length > 4) _prefetched.remove(_prefetched.keys.first);
+    OfflineStore.instance.load(source, next.url).then((offline) async {
+      final c = offline ?? await client.getChapter(next.url, source, next.additionalProps);
+      _prefetched[key] = c;
+    }).catchError((_) {});
   }
 
   Future<bool> addToFavourites(String? source) async {

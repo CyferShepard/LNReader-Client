@@ -95,6 +95,17 @@ class FavouritesController extends GetxController {
       bool success =
           alreadyExists ? await apiController.removeFromFavourites(source) : await apiController.addToFavourites(source);
       print(alreadyExists ? 'Removed from favourites: $success' : 'Added to favourites: $success');
+      if (success && !alreadyExists) {
+        // There is no "All" category, so new favourites go into the default one.
+        final cats = uiController.categories;
+        final defaultCategory = cats.any((c) => c.name == 'Favourites')
+            ? 'Favourites'
+            : (cats.isNotEmpty ? cats.first.name : 'Favourites');
+        await client.updateFavouriteCategory(url, source, [defaultCategory]);
+        if (apiController.details != null) {
+          apiController.details = apiController.details!.copyWith(categories: [defaultCategory]);
+        }
+      }
       if (success) {
         getFavourites(suppressLoader: true).then((_) async {
           await apiController.fetchChapters(
