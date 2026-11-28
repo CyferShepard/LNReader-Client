@@ -71,8 +71,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
       return _openChapter(first);
     }
     final c = chapters.firstWhereOrNull((c) => c.url == last.url);
-    if (c != null && apiController.chapter?.url != c.url) {
-      apiController.fetchChapter(c.url, source: widget.source, additionalProps: c.additionalProps);
+    if (apiController.chapter?.url != last.url) {
+      apiController.fetchChapter(last.url, source: widget.source, additionalProps: c?.additionalProps);
     }
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReaderScreen(source: widget.source)));
   }

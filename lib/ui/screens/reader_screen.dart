@@ -33,6 +33,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   bool _settingsOpen = false;
   double _progress = 0;
   double _lastOffset = 0;
+  bool _restoring = false;
+  Offset? _downAt;
+  DateTime _downTime = DateTime.now();
 
   @override
   void initState() {
@@ -63,7 +66,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     for (int i = 0; i < 20; i++) {
       if (!mounted) return;
       if (_scroll.hasClients && _scroll.position.maxScrollExtent > 0) {
+        _restoring = true;
         _scroll.jumpTo((ratio >= 0.99 ? 0.0 : ratio) * _scroll.position.maxScrollExtent);
+        _restoring = false;
         _updateProgress();
         return;
       }
@@ -82,7 +87,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _onScroll() {
     _updateProgress();
     final cur = _scroll.offset;
-    if (context.isCompact && _showBars && (cur - _lastOffset).abs() > 4 && !_settingsOpen) {
+    if (!_restoring && context.isCompact && _showBars && (cur - _lastOffset).abs() > 4 && !_settingsOpen) {
       setState(() => _showBars = false);
     }
     _lastOffset = cur;
@@ -287,11 +292,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final meta = _currentMeta;
     final top = MediaQuery.paddingOf(context).top;
     return Stack(children: [
-      GestureDetector(
+      Listener(
         behavior: HitTestBehavior.translucent,
-        onTapUp: (d) {
+        onPointerDown: (e) {
+          _downAt = e.position;
+          _downTime = DateTime.now();
+        },
+        onPointerUp: (e) {
+          final start = _downAt;
+          if (start == null || (e.position - start).distance > 12) return;
+          if (DateTime.now().difference(_downTime).inMilliseconds > 350) return;
           final w = MediaQuery.sizeOf(context).width;
-          final x = d.globalPosition.dx;
+          final x = e.position.dx;
           if (x < w * 0.28) {
             _pageBy(-0.9);
           } else if (x > w * 0.72) {
