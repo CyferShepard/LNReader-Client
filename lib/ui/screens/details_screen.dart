@@ -398,7 +398,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   List<Widget> _chapterSlivers(BuildContext context) {
-    if (apiController.isChaptersLoading) {
+    // Chapters are requested only after the details call finishes, so cover that gap too.
+    if (apiController.isChaptersLoading || apiController.isLoading) {
       return const [
         SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))),
       ];

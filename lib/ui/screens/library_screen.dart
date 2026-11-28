@@ -139,8 +139,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onSubmitted: (v) {
                 if (v.trim().isEmpty) return;
                 if (LibraryData.favouritesIn(LibraryData.selectedCategory, query: v).isEmpty) {
-                  browseQuery.value = v.trim();
-                  uiController.selectedTab = AppDestination.browse;
+                  _searchAllSources(v.trim());
                 }
               },
               decoration: const InputDecoration(
@@ -249,6 +248,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  /// Hands [query] to Browse and clears the library filter so the library isn't left empty on return.
+  void _searchAllSources(String query) {
+    if (query.isNotEmpty) browseQuery.value = query;
+    _search.clear();
+    favouritesController.searchQuery = '';
+    setState(() => _searching = false);
+    uiController.selectedTab = AppDestination.browse;
+  }
+
   Widget _empty(BuildContext context) {
     final searching = favouritesController.searchQuery.isNotEmpty;
     return Center(
@@ -267,10 +275,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           const SizedBox(height: 16),
           FilledButton.tonal(
-            onPressed: () {
-              if (searching) browseQuery.value = favouritesController.searchQuery;
-              uiController.selectedTab = AppDestination.browse;
-            },
+            onPressed: () => _searchAllSources(favouritesController.searchQuery),
             child: const Text('Go to Browse'),
           ),
         ]),
@@ -343,6 +348,7 @@ class _SortMenu extends StatelessWidget {
           menuChildren: [
             for (final s in SortBy.values)
               MenuItemButton(
+                leadingIcon: Icon(order == s ? Icons.check : null, size: 18),
                 onPressed: () {
                   if (favouritesController.sortOrder == s) {
                     favouritesController.sortAsc = !favouritesController.sortAsc;
@@ -436,8 +442,7 @@ class _NovelTile extends StatelessWidget {
       onLongPress: () => novelActionsSheet(context, fav),
       onSecondaryTap: () => novelActionsSheet(context, fav),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        AspectRatio(
-          aspectRatio: 2 / 3,
+        Expanded(
           child: CoverImage(
             cover: fav.cover,
             title: fav.title,

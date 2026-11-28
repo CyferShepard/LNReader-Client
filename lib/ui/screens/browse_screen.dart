@@ -258,6 +258,16 @@ class _BrowseScreenState extends State<BrowseScreen> {
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: pad),
           children: [
+            // First, so it stays reachable when the source chips overflow (mouse can't drag-scroll this row).
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilterChip(
+                label: const Text('Hide novels in library'),
+                selected: _hideInLibrary,
+                selectedColor: context.colors.primaryContainer,
+                onSelected: (v) => setState(() => _hideInLibrary = v),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
@@ -277,15 +287,6 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   onSelected: (_) => setState(() => _scope = _scope == n ? null : n),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: FilterChip(
-                label: const Text('Hide novels in library'),
-                selected: _hideInLibrary,
-                selectedColor: context.colors.primaryContainer,
-                onSelected: (v) => setState(() => _hideInLibrary = v),
-              ),
-            ),
           ],
         ),
       ),

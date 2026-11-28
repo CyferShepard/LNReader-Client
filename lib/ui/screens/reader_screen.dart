@@ -189,6 +189,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
             key: _scaffoldKey,
             backgroundColor: palette.background,
             drawer: _chapterDrawer(context, palette),
+            // The drawer takes keyboard focus; hand it back so the shortcuts keep working.
+            onDrawerChanged: (open) {
+              if (!open) _focus.requestFocus();
+            },
             body: compact ? _mobileBody(context, palette) : _desktopBody(context, palette),
           ),
         ),
@@ -278,7 +282,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     alignment: Alignment.topLeft,
                     minWidth: 320,
                     maxWidth: 320,
-                    child: _ReaderSettings(palette: p, onClose: () => setState(() => _settingsOpen = false)),
+                    child: _ReaderSettings(palette: p, onClose: () {
+                      setState(() => _settingsOpen = false);
+                      _focus.requestFocus();
+                    }),
                   )
                 : null,
           ),
@@ -436,9 +443,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _content(BuildContext context, ReaderPalette p, {required double horizontalPad}) {
     final chapter = apiController.chapter;
-    if (apiController.isChapterLoading || chapter == null) {
+    // The chapter is fetched only after details and the chapter list arrive, so all three count as loading.
+    final loading = apiController.isChapterLoading || apiController.isChaptersLoading || apiController.isLoading;
+    if (loading || chapter == null) {
       return Center(
-        child: apiController.isChapterLoading
+        child: loading
             ? CircularProgressIndicator(color: Theme.of(context).colorScheme.primary)
             : Text('Couldn’t load this chapter.', style: TextStyle(color: p.muted)),
       );
