@@ -162,15 +162,20 @@ Widget _group(BuildContext context, String title, List<Widget> children) {
     padding: const EdgeInsets.only(top: 8, bottom: 16),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SectionLabel(title, padding: const EdgeInsets.fromLTRB(4, 8, 0, 8)),
-      Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: context.colors.surface,
+      // Material (not a coloured Container) so the switch tiles inside can paint their ink.
+      Material(
+        color: context.colors.surface,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: context.colors.outline),
+          side: BorderSide(color: context.colors.outline),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+          ),
+        ),
       ),
     ]),
   );

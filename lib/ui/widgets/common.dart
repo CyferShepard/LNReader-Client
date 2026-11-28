@@ -74,7 +74,8 @@ class CoverImage extends StatelessWidget {
             width: width,
             height: height,
             errorBuilder: (_, __, ___) => fallback,
-            loadingBuilder: (context, child, progress) => progress == null ? child : fallback,
+            // Show the tinted placeholder until the first frame; on web loading progress is often never reported.
+            frameBuilder: (context, child, frame, _) => frame == null ? fallback : child,
           );
     return SizedBox(
       width: width,

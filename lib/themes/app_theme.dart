@@ -182,6 +182,19 @@ class AppTheme {
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       ),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      // Make the "off" state of switches visible against the dark cards.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? null : scheme.onSurfaceVariant),
+        trackOutlineColor:
+            WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? null : scheme.onSurfaceVariant),
+      ),
+      // Lift dropdown menus off the page; the default surface blends into the dark background.
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+          side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+        ),
+      ),
     );
   }
 
