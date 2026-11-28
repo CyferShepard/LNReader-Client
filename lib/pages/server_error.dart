@@ -43,14 +43,8 @@ class ServerErrorView extends StatelessWidget {
                             appBar: AppBar(
                               title: const Text('Server Settings'),
                               scrolledUnderElevation: 0,
-                              actions: [
-                                IconButton(
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => Navigator.pop(context),
-                                ),
-                              ],
                             ),
-                            body: Padding(padding: EdgeInsetsGeometry.directional(top: kToolbarHeight), child: ServerPage()))),
+                            body: ServerPage())),
                   ),
                 );
               },

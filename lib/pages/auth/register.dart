@@ -13,10 +13,6 @@ class RegisterPage extends StatelessWidget {
     final GlobalKey<TextFieldEditorState> passwordFieldKey = GlobalKey<TextFieldEditorState>();
     final GlobalKey<TextFieldEditorState> confirmPasswordFieldKey = GlobalKey<TextFieldEditorState>();
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Register'),
-        scrolledUnderElevation: 0,
-      ),
       body: Obx(() {
         // if (authController.isLoading) {
         //   return const Center(

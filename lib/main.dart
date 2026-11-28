@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart' show GoogleFonts;
 import 'package:light_novel_reader_client/globals.dart';
 import 'package:light_novel_reader_client/models/config.dart';
 import 'package:light_novel_reader_client/pages/auth/login.dart';
 import 'package:light_novel_reader_client/pages/auth/register.dart';
 import 'package:light_novel_reader_client/pages/server_error.dart';
-import 'package:light_novel_reader_client/pages/settings/settings.dart';
+import 'package:light_novel_reader_client/pages/settings/admin/server_page.dart';
 import 'package:light_novel_reader_client/services/offline_store.dart';
 import 'package:light_novel_reader_client/themes/app_theme.dart';
 import 'package:light_novel_reader_client/ui/layout.dart';
@@ -50,6 +51,10 @@ Future<void> main() async {
         await authController.loadAuth();
         await uiController.loadUISettings();
         await OfflineStore.instance.init();
+        // Wait briefly for the theme fonts so the first layout isn't measured with a fallback font.
+        try {
+          await GoogleFonts.pendingFonts([GoogleFonts.inter(), GoogleFonts.literata()]).timeout(const Duration(seconds: 3));
+        } catch (_) {}
 
         try {
           startUpdateCheckerLoop();
@@ -141,7 +146,7 @@ class _AuthScreenState extends State<AuthScreen> {
       final tabs = <(String, IconData, Widget)>[
         if (serverOk) ('Sign in', Icons.login_rounded, const LoginPage()),
         if (serverOk && serverController.canRegister) ('Register', Icons.person_add_alt_rounded, const RegisterPage()),
-        ('Server', Icons.dns_outlined, const SettingsPage()),
+        ('Server', Icons.dns_outlined, const SingleChildScrollView(child: ServerPage())),
       ];
       final index = _tab.clamp(0, tabs.length - 1);
       final c = context.colors;

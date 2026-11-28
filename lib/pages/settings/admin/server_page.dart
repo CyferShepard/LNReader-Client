@@ -29,7 +29,7 @@ class ServerPage extends StatelessWidget {
             TextFieldEditor(
               key: serverUrlFieldKey,
               initialValue: serverController.serverUrl,
-              hintText: 'Password',
+              hintText: 'Server URL',
               icon: Icons.web,
               onSubmitted: (value) => serverController.serverUrl = value,
               validator: (value) {
