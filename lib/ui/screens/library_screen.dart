@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:light_novel_reader_client/components/segmented_badge_row.dart';
 import 'package:light_novel_reader_client/controller/favourites_controller.dart';
 import 'package:light_novel_reader_client/globals.dart';
 import 'package:light_novel_reader_client/models/favouriteWithNovelMeta.dart';
@@ -435,7 +436,6 @@ class _NovelTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unread = LibraryData.unreadCount(fav);
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: () => openNovel(context, url: fav.url, source: fav.source, categories: fav.categories),
@@ -447,7 +447,7 @@ class _NovelTile extends StatelessWidget {
             cover: fav.cover,
             title: fav.title,
             progress: LibraryData.progress(fav),
-            badge: unread > 0 && fav.readCount > 0 ? CountBadge(unread) : null,
+            topLeft: _readBadge(context, fav),
           ),
         ),
         const SizedBox(height: 6),
@@ -464,7 +464,6 @@ class _NovelRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unread = LibraryData.unreadCount(fav);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       leading: CoverImage(cover: fav.cover, title: fav.title, width: 44, height: 64, radius: 6, showTitle: false),
@@ -474,11 +473,39 @@ class _NovelRow extends StatelessWidget {
         const SizedBox(height: 6),
         ThinProgress(value: LibraryData.progress(fav), height: 3),
       ]),
-      trailing: unread > 0 && fav.readCount > 0 ? CountBadge(unread) : null,
+      trailing: _readBadge(context, fav),
       onTap: () => openNovel(context, url: fav.url, source: fav.source, categories: fav.categories),
       onLongPress: () => novelActionsSheet(context, fav),
     );
   }
+}
+
+/// Read / chapter count badge, same rules as the old library card: the green
+/// read count shows once something is read, and the chapter count shows until
+/// everything is read.
+Widget? _readBadge(BuildContext context, FavouriteWithNovelMeta f) {
+  final showRead = f.readCount > 0;
+  final showTotal = f.chapterCount > 0 && f.readCount < f.chapterCount;
+  if (!showRead && !showTotal) return null;
+  const style = TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600);
+  return SegmentedBadgeRow(items: [
+    if (showRead)
+      BadgeData(
+        label: '${f.readCount}',
+        toolTip: 'Read',
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF4CAF50).withValues(alpha: 0.9)
+            : const Color(0xFF66BB6A),
+        textStyle: style,
+      ),
+    if (showTotal)
+      BadgeData(
+        label: '${f.chapterCount}',
+        toolTip: 'Chapters',
+        backgroundColor: context.colors.primary.withValues(alpha: 0.9),
+        textStyle: style.copyWith(fontWeight: FontWeight.w500),
+      ),
+  ]);
 }
 
 String _progressLabel(FavouriteWithNovelMeta f) {
