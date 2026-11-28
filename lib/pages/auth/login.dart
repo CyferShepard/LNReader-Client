@@ -12,10 +12,6 @@ class LoginPage extends StatelessWidget {
     final GlobalKey<TextFieldEditorState> usernameFieldKey = GlobalKey<TextFieldEditorState>();
     final GlobalKey<TextFieldEditorState> passwordFieldKey = GlobalKey<TextFieldEditorState>();
     return Scaffold(
-      appBar: AppBar(
-        scrolledUnderElevation: 0,
-        title: const Text('Login'),
-      ),
       body: Obx(() {
         return Center(
           child: ConstrainedBox(

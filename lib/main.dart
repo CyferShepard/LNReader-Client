@@ -1,22 +1,19 @@
 import 'dart:async';
 
-import 'package:drawer_navigator/drawer_navigator.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart' show GoogleFonts;
 import 'package:light_novel_reader_client/globals.dart';
 import 'package:light_novel_reader_client/models/config.dart';
 import 'package:light_novel_reader_client/pages/auth/login.dart';
 import 'package:light_novel_reader_client/pages/auth/register.dart';
-import 'package:light_novel_reader_client/pages/favourites_view.dart';
-import 'package:light_novel_reader_client/pages/history.dart';
-import 'package:light_novel_reader_client/pages/search/multiple_search_view.dart';
-import 'package:light_novel_reader_client/pages/search/search.dart';
 import 'package:light_novel_reader_client/pages/server_error.dart';
-import 'package:light_novel_reader_client/pages/settings/settings.dart';
-import 'package:light_novel_reader_client/pages/sources.dart';
-import 'package:light_novel_reader_client/pages/update_notification.dart';
-import 'package:light_novel_reader_client/pages/updates.dart';
+import 'package:light_novel_reader_client/pages/settings/admin/server_page.dart';
+import 'package:light_novel_reader_client/services/offline_store.dart';
 import 'package:light_novel_reader_client/themes/app_theme.dart';
+import 'package:light_novel_reader_client/ui/layout.dart';
+import 'package:light_novel_reader_client/ui/shell/app_shell.dart';
+import 'package:light_novel_reader_client/ui/widgets/common.dart';
 
 updateChecker() {
   try {
@@ -25,34 +22,27 @@ updateChecker() {
         Config? config = configs.firstWhereOrNull((c) => c.type == platformType);
         if (config != null && config.version.isNotEmpty && config.version != latestVersion) {
           latestVersion = config.version;
-          print('App version: $appVersion');
-          print('latest version: $latestVersion');
           uiController.hasUpdates = compareVersions(appVersion, config.version) < 0;
           latestVersionUrl = config.url;
-          print('has updates: ${uiController.hasUpdates}');
         }
       },
     );
   } catch (e) {
     print('Error fetching server version: $e');
-    uiController.hasUpdates = false; // Default to no updates if there's an error
+    uiController.hasUpdates = false;
   }
 }
 
 void startUpdateCheckerLoop() {
-  // Run immediately once
   updateChecker();
-  // Then run every 1 minute
-  Timer.periodic(const Duration(minutes: 5), (timer) {
-    updateChecker();
-  });
+  Timer.periodic(const Duration(minutes: 5), (timer) => updateChecker());
 }
 
 Future<void> main() async {
   try {
     FlutterError.onError = (FlutterErrorDetails details) {
       logger.error('Flutter Error: ${details.exceptionAsString()}');
-      FlutterError.dumpErrorToConsole(details); // Optionally log the error to the console
+      FlutterError.dumpErrorToConsole(details);
     };
     runZoned(
       () async {
@@ -60,6 +50,11 @@ Future<void> main() async {
         await serverController.loadServerUrl();
         await authController.loadAuth();
         await uiController.loadUISettings();
+        await OfflineStore.instance.init();
+        // Wait briefly for the theme fonts so the first layout isn't measured with a fallback font.
+        try {
+          await GoogleFonts.pendingFonts([GoogleFonts.inter(), GoogleFonts.literata()]).timeout(const Duration(seconds: 3));
+        } catch (_) {}
 
         try {
           startUpdateCheckerLoop();
@@ -93,18 +88,17 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       if (authController.auth.isAuthenticated && !uiController.initialDataLoaded) {
-        // If the user is authenticated, fetch the sources and history
-        // uiController.getCategories();
         apiController.fetchSources();
         historyController.getHistory();
         favouritesController.getFavourites(getCategories: true);
         updatesController.getUpdates();
         uiController.markInitialDataLoaded();
       }
+      final accent = uiController.accentIndex;
       return MaterialApp(
         title: 'Light Novel Reader',
-        theme: AppTheme.getLightTheme(),
-        darkTheme: AppTheme.getDarkTheme(),
+        theme: AppTheme.getLightTheme(accentIndex: accent),
+        darkTheme: AppTheme.getDarkTheme(accentIndex: accent),
         themeMode: themeMode.value,
         debugShowCheckedModeBanner: false,
         home: const HomePage(),
@@ -113,194 +107,89 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatefulWidget {
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  @override
   Widget build(BuildContext context) {
-    if (authController.auth.isAuthenticated) {
-      // If the user is authenticated, fetch the sources and history
-      // serverController.connectWebSocket(context: context);
-    }
-
     return Obx(() {
       if (serverController.isLoading) {
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        );
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
-
       if (!serverController.serverResponse.success && serverController.serverResponse.message.isNotEmpty) {
-        return Scaffold(
-          body: ServerErrorView(),
-        );
+        return const Scaffold(body: ServerErrorView());
       }
-
-      if (!serverController.serverResponse.success && !authController.auth.isAuthenticated) {
-        return Scaffold(
-          body: SettingsPage(),
-        );
+      if (!authController.auth.isAuthenticated) {
+        return const AuthScreen();
       }
+      return const AppShell();
+    });
+  }
+}
 
-      if (uiController.hasUpdates) {
-        return Stack(
-          children: [
-            // Your normal navigation bar or home content
-            Scaffold(
-              body: MainNavigationBar(
-                navItems: [
-                  // ...your nav items...
+/// Signed-out entry: sign in, register (when the server allows it) and
+/// server settings, without the old drawer navigator.
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key});
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final serverOk = serverController.serverResponse.success;
+      final tabs = <(String, IconData, Widget)>[
+        if (serverOk) ('Sign in', Icons.login_rounded, const LoginPage()),
+        if (serverOk && serverController.canRegister) ('Register', Icons.person_add_alt_rounded, const RegisterPage()),
+        ('Server', Icons.dns_outlined, const SingleChildScrollView(child: ServerPage())),
+      ];
+      final index = _tab.clamp(0, tabs.length - 1);
+      final c = context.colors;
+      return Scaffold(
+        body: SafeArea(
+          child: Column(children: [
+            const UpdateBanner(),
+            const SizedBox(height: 24),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(10)),
+                child: const Icon(Icons.menu_book_rounded, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              Text('LNReader', style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 20),
+            if (tabs.length > 1)
+              SegmentedButton<int>(
+                segments: [
+                  for (int i = 0; i < tabs.length; i++) ButtonSegment(value: i, icon: Icon(tabs[i].$2), label: Text(tabs[i].$1)),
                 ],
+                showSelectedIcon: false,
+                selected: {index},
+                onSelectionChanged: (s) {
+                  authController.clearFields();
+                  uiController.settingsPage = 'main';
+                  setState(() => _tab = s.first);
+                },
+              ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: tabs[index].$3,
+                ),
               ),
             ),
-            // Overlay for update notification
-            UpdateNotification(),
-          ],
-        );
-      }
-
-      if (serverController.serverResponse.success && !authController.auth.isAuthenticated) {
-        return Stack(
-          children: [
-            Scaffold(
-              body: MainNavigationBar(navItems: [
-                NavBarItem(
-                  label: 'Login',
-                  icon: Icons.login,
-                  child: const LoginPage(),
-                  onTap: () {
-                    authController.clearFields();
-                    uiController.setPage(0);
-                  },
-                ),
-                if (serverController.canRegister)
-                  NavBarItem(
-                    label: 'Register',
-                    icon: Icons.app_registration,
-                    child: const RegisterPage(),
-                    onTap: () {
-                      authController.clearFields();
-                      uiController.setPage(1);
-                    },
-                  ),
-                NavBarItem(
-                  label: 'Settings',
-                  icon: Icons.settings,
-                  child: SettingsPage(),
-                ),
-              ]),
-            ),
-            if (uiController.hasUpdates) UpdateNotification(),
-          ],
-        );
-      }
-
-      return Stack(
-        children: [
-          Scaffold(
-            body: MainNavigationBar(
-              forceMobile: forceMobileLayout.value,
-              navController: uiController.navController,
-              jumpToFirstOnPop: uiController.searchPage == "sources" && uiController.settingsPage == "main",
-              mobileStyle: SideNavBarStyle(
-                backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-                textStyle: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimary,
-                ),
-                selectedItemStyle: SelectedItemStyle(
-                    textStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold),
-                    iconColor: Theme.of(context).colorScheme.primary,
-                    indicatorColor: Colors.transparent),
-                unselectedIconColor: Theme.of(context).colorScheme.onPrimary.withAlpha(220),
-              ),
-              desktopStyle: SideNavBarStyle(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                textStyle: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimary,
-                ),
-                selectedItemStyle: SelectedItemStyle(
-                    textStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold),
-                    iconColor: Theme.of(context).colorScheme.onSurface,
-                    indicatorColor: Colors.transparent),
-                unselectedIconColor: Theme.of(context).colorScheme.onPrimary.withAlpha(220),
-              ),
-              navItems: [
-                NavBarItem(
-                  label: 'Favourites',
-                  icon: Icons.favorite,
-                  child: FavouritesView(),
-                ),
-                NavBarItem(
-                  label: 'Updates',
-                  icon: Icons.new_releases,
-                  child: UpdatesPage(),
-                ),
-                NavBarItem(
-                  label: 'History',
-                  icon: Icons.timer_outlined,
-                  child: History(),
-                ),
-                NavBarItem(
-                  label: 'Search',
-                  icon: Icons.search,
-                  child: (uiController.searchPage == "globalSearch")
-                      ? MultipleSearchView()
-                      : ((uiController.searchPage == "search") ? SearchPage() : SourcesPage()),
-                ),
-                NavBarItem(
-                  label: 'Settings',
-                  icon: Icons.settings,
-                  child: SettingsPage(),
-                ),
-                NavBarItem(
-                  label: 'Logout',
-                  icon: Icons.logout,
-                  child: Container(),
-                  showInMobile: false,
-                  onTap: () async {
-                    final shouldLogout = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Confirm Logout'),
-                        content: const Text('Are you sure you want to log out?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(false),
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(true),
-                            child: const Text('Logout'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (shouldLogout == true) {
-                      uiController.resetInitialDataLoaded();
-                      authController.logout();
-                    }
-                  },
-                ),
-              ],
-              footerItems: [
-                NavBarItem(
-                  label: themeMode.value == ThemeMode.dark ? 'Dark Mode' : 'Light Mode',
-                  icon: themeMode.value == ThemeMode.dark ? Icons.dark_mode : Icons.light_mode,
-                  child: Container(),
-                  onTap: () {
-                    uiController.toggleDarkMode();
-                  },
-                ),
-              ],
-            ),
-          ),
-          if (uiController.hasUpdates) UpdateNotification(),
-        ],
+          ]),
+        ),
       );
     });
   }

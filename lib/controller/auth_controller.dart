@@ -57,7 +57,7 @@ class AuthController extends GetxController {
       updatesController.getUpdates();
       /////
       if (gotToHome) {
-        uiController.navController.select(0);
+        uiController.setPage(0);
       }
     }
   }
