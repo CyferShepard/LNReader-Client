@@ -32,23 +32,23 @@ LoggerController get logger => Get.put(LoggerController());
 final GlobalKey<TextFieldEditorState> serverUrlFieldKey = GlobalKey<TextFieldEditorState>();
 final themeMode = ThemeMode.dark.obs;
 final forceMobileLayout = false.obs;
-String appVersion = '1.0.62'; // Needs to be updated manually or via CI/CD
+String appVersion = '1.0.63'; // Needs to be updated manually or via CI/CD
 String? latestVersion; // Fetched from the server to check for updates
 String? latestVersionUrl; // URL to the latest version, if available
 
 String platformType = kIsWeb
     ? 'web'
     : defaultTargetPlatform == TargetPlatform.android
-        ? 'android'
-        : defaultTargetPlatform == TargetPlatform.iOS
-            ? 'ios'
-            : defaultTargetPlatform == TargetPlatform.macOS
-                ? 'macos'
-                : defaultTargetPlatform == TargetPlatform.windows
-                    ? 'windows'
-                    : defaultTargetPlatform == TargetPlatform.linux
-                        ? 'linux'
-                        : 'unknown';
+    ? 'android'
+    : defaultTargetPlatform == TargetPlatform.iOS
+    ? 'ios'
+    : defaultTargetPlatform == TargetPlatform.macOS
+    ? 'macos'
+    : defaultTargetPlatform == TargetPlatform.windows
+    ? 'windows'
+    : defaultTargetPlatform == TargetPlatform.linux
+    ? 'linux'
+    : 'unknown';
 
 compareVersions(String v1, String v2) {
   final parts1 = v1.replaceAll(',', '.').split('.').map(int.parse).toList();
