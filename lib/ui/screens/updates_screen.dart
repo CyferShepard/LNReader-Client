@@ -175,7 +175,8 @@ class _NovelUpdateCardState extends State<_NovelUpdateCard> {
     final fav = LibraryData.favourite(u.chapter.novelUrl, u.chapter.source);
     apiController.clearDetails();
     apiController.currentSource = u.chapter.source;
-    await apiController.fetchDetails(
+    // Not awaited: the reader opens at once and shows a spinner while this loads.
+    apiController.fetchDetails(
       u.chapter.novelUrl,
       source: u.chapter.source,
       canCacheChapters: true,
@@ -184,7 +185,6 @@ class _NovelUpdateCardState extends State<_NovelUpdateCard> {
       additionalProps: u.additionalProps,
       startChapterUrl: u.chapter.url,
     );
-    if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReaderScreen(source: u.chapter.source)));
     historyController.getHistory();
   }
@@ -290,7 +290,8 @@ Future<void> resumeFromHistoryEntry(BuildContext context, History history) async
   final fav = LibraryData.favourite(history.chapter.novelUrl, history.source);
   apiController.clearDetails();
   apiController.currentSource = history.source;
-  await apiController.fetchDetails(
+  // Not awaited: the reader opens at once and shows a spinner while this loads.
+  apiController.fetchDetails(
     history.chapter.novelUrl,
     source: history.source,
     canCacheChapters: true,
@@ -299,7 +300,6 @@ Future<void> resumeFromHistoryEntry(BuildContext context, History history) async
     additionalProps: history.novel?.additionalProps,
     startChapterUrl: history.url,
   );
-  if (!context.mounted) return;
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReaderScreen(source: history.source)));
   historyController.getHistory();
   favouritesController.getFavourites(suppressLoader: true);

@@ -110,7 +110,15 @@ class ApiController extends GetxController {
     }
   }
 
+  /// Identifies the novel being opened. Responses for an earlier one are dropped,
+  /// since a screen can now be left while its novel is still loading.
+  int _openId = 0;
+
   clearDetails() {
+    _openId++;
+    isLoading = false;
+    isChaptersLoading = false;
+    isChapterLoading = false;
     details = null;
     chapters = null;
     chapter = null;
@@ -338,13 +346,16 @@ class ApiController extends GetxController {
     Map<String, dynamic>? additionalProps,
     String? startChapterUrl,
   }) async {
+    final openId = _openId;
     try {
       if (isLoading) {
         return null;
       }
       isLoading = true;
-      details =
+      final fetched =
           await client.getDetails(url, source ?? currentSource, additionalProps, refresh: refresh, canCacheNovel: canCacheNovel);
+      if (openId != _openId) return null;
+      details = fetched;
       if (details != null) {
         if (categories != null && categories.isNotEmpty) {
           details = details!.copyWith(categories: categories);
@@ -366,6 +377,7 @@ class ApiController extends GetxController {
           details!.url!,
           source ?? currentSource,
         );
+        if (openId != _openId) return null;
 
         fetchChapters(
           url,
@@ -380,7 +392,7 @@ class ApiController extends GetxController {
     } catch (e) {
       print('Error: Failed to fetch details: $e');
     } finally {
-      isLoading = false;
+      if (openId == _openId) isLoading = false;
     }
     return null;
   }
@@ -410,13 +422,16 @@ class ApiController extends GetxController {
       bool refresh = false,
       bool suppressLoader = false,
       required bool canCacheChapters}) async {
+    final openId = _openId;
     try {
       if (!suppressLoader) {
         isChaptersLoading = true;
       }
-      chapters = (await client.getChapters(url, source ?? currentSource, additionalProps,
+      final fetched = (await client.getChapters(url, source ?? currentSource, additionalProps,
               refresh: refresh, canCacheChapters: canCacheChapters))
           .chapters;
+      if (openId != _openId) return null;
+      chapters = fetched;
 
       if (chapters != null) {
         if (chapters!.isNotEmpty && hasDuplicateChapterIndexes(chapters)) {
@@ -441,7 +456,7 @@ class ApiController extends GetxController {
     } catch (e) {
       print('Error: Failed to fetch chapters: $e');
     } finally {
-      isChaptersLoading = false;
+      if (openId == _openId) isChaptersLoading = false;
     }
     return null;
   }
@@ -451,6 +466,7 @@ class ApiController extends GetxController {
 
   Future<void> fetchChapter(String url, {String? source, bool addToHistory = true, Map<String, dynamic>? additionalProps}) async {
     final src = source ?? currentSource;
+    final openId = _openId;
     try {
       if (chapter != null && chapter!.url == url) {
         return; // Already loaded
@@ -461,16 +477,14 @@ class ApiController extends GetxController {
       } else {
         isChapterLoading = true;
         final offline = await OfflineStore.instance.load(src, url);
-        if (offline != null) {
-          _chapter.value = offline;
-        } else {
-          _chapter.value = await client.getChapter(url, src, additionalProps);
-        }
+        final fetched = offline ?? await client.getChapter(url, src, additionalProps);
+        if (openId != _openId) return;
+        _chapter.value = fetched;
       }
     } catch (e) {
       print('Error fetching chapter: $e');
     } finally {
-      isChapterLoading = false;
+      if (openId == _openId) isChapterLoading = false;
     }
     _prefetchNext(src);
   }
